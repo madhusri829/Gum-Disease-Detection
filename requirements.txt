@@ -3,3 +3,5 @@ torch
 torchvision
 Pillow
 numpy
+streamlit-webrtc
+av
