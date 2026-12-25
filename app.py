@@ -8,13 +8,12 @@ from PIL import Image
 from pathlib import Path
 import json
 
-# ==================================================
+# =====================================================
 # PAGE CONFIGURATION
-# ==================================================
+# =====================================================
 
 st.set_page_config(
-    page_title="OralCare | Gum Health",
-    page_icon=None,
+    page_title="OralCare | Gum Health Screening",
     layout="wide",
     initial_sidebar_state="collapsed"
 )
@@ -24,7 +23,9 @@ BASE_DIR = Path(__file__).resolve().parent
 MODEL_PATH = BASE_DIR / "ResNet50_Gum_Disease_Final.pth"
 CLASS_PATH = BASE_DIR / "class_names.json"
 
-DEVICE = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+DEVICE = torch.device(
+    "cuda" if torch.cuda.is_available() else "cpu"
+)
 
 DEFAULT_CLASSES = [
     "Calculus",
@@ -35,9 +36,9 @@ DEFAULT_CLASSES = [
     "Tooth_Discoloration"
 ]
 
-# ==================================================
+# =====================================================
 # SESSION STATE
-# ==================================================
+# =====================================================
 
 if "page" not in st.session_state:
     st.session_state.page = "home"
@@ -48,15 +49,15 @@ if "result" not in st.session_state:
 if "result_source" not in st.session_state:
     st.session_state.result_source = None
 
-# ==================================================
-# PROFESSIONAL UI
-# ==================================================
+# =====================================================
+# CUSTOM STYLING
+# =====================================================
 
 st.markdown("""
 <style>
 
 .stApp {
-    background: #f5f9f6;
+    background-color: #f5f9f6;
 }
 
 .block-container {
@@ -70,155 +71,149 @@ header[data-testid="stHeader"] {
 }
 
 .brand {
+    color: #176447;
     font-size: 30px;
     font-weight: 750;
-    color: #176447;
     letter-spacing: -1px;
 }
 
-.brand-sub {
+.brand-subtitle {
     color: #71847a;
-    font-size: 13px;
+    font-size: 14px;
 }
 
 .topbar {
-    background: white;
-    padding: 17px 25px;
-    border: 1px solid #e2ebe5;
-    border-radius: 13px;
-    margin-bottom: 25px;
+    background-color: white;
+    padding: 18px 25px;
+    border: 1px solid #e0ebe3;
+    border-radius: 14px;
+    margin-bottom: 28px;
 }
 
-.hero {
+.hero-card {
     background: linear-gradient(120deg, #e6f3eb, #f7fbf8);
     border: 1px solid #dcebe1;
-    border-radius: 22px;
-    padding: 55px 38px;
-    min-height: 350px;
+    border-radius: 20px;
+    padding: 45px 35px;
+    min-height: 310px;
 }
 
-.hero-title {
+.hero-label {
+    color: #19764f;
+    font-size: 14px;
+    font-weight: 700;
+    letter-spacing: 1px;
+}
+
+.hero-heading {
     color: #174d3b;
-    font-size: 42px;
+    font-size: 40px;
     font-weight: 750;
     line-height: 1.2;
+    margin-top: 20px;
 }
 
 .hero-description {
     color: #5d7468;
-    font-size: 17px;
+    font-size: 16px;
     line-height: 1.8;
     margin-top: 18px;
 }
 
-.hero-visual {
+.visual-card {
     background: white;
     border: 1px solid #dcebe1;
-    border-radius: 22px;
-    padding: 38px 20px;
+    border-radius: 20px;
+    min-height: 310px;
+    padding: 35px 20px;
     text-align: center;
-    min-height: 300px;
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-}
-
-.tooth-icon {
-    font-size: 95px;
 }
 
 .visual-title {
     color: #176447;
     font-size: 22px;
     font-weight: 700;
-    margin-top: 12px;
 }
 
 .visual-description {
     color: #71847a;
     font-size: 14px;
-    margin-top: 8px;
 }
 
-.section-card {
+.feature-card {
     background: white;
-    border: 1px solid #e0eae3;
-    border-radius: 16px;
-    padding: 25px;
+    border: 1px solid #e0ebe3;
+    border-radius: 14px;
+    padding: 22px;
+    min-height: 130px;
 }
 
-.section-title {
-    color: #174d3b;
-    font-size: 23px;
+.feature-title {
+    color: #176447;
+    font-size: 19px;
     font-weight: 700;
 }
 
-.muted {
+.feature-description {
     color: #71847a;
     font-size: 14px;
+    margin-top: 10px;
+}
+
+.section-heading {
+    color: #174d3b;
+    font-size: 25px;
+    font-weight: 700;
 }
 
 .stButton > button {
-    background: #19764f;
+    background-color: #19764f;
     color: white;
     border: none;
     border-radius: 9px;
-    min-height: 46px;
+    min-height: 45px;
     font-weight: 650;
 }
 
 .stButton > button:hover {
-    background: #125b3c;
+    background-color: #125b3c;
     color: white;
     border: none;
 }
 
-div[data-testid="stFileUploader"] {
-    background: #f8fbf9;
-    border: 1px dashed #a7c5b2;
+div[data-testid="stMetric"] {
+    background: white;
+    border: 1px solid #e0ebe3;
     border-radius: 12px;
-    padding: 15px;
-}
-
-.result-box {
-    background: #edf6f0;
-    border-left: 4px solid #19764f;
-    padding: 18px;
-    border-radius: 9px;
-    margin: 12px 0;
+    padding: 16px;
 }
 
 .footer {
     text-align: center;
     color: #71847a;
-    padding: 25px 0 5px;
     font-size: 13px;
-}
-
-div[data-testid="stMetric"] {
-    background: #f5faf6;
-    border: 1px solid #e0ebe3;
-    padding: 15px;
-    border-radius: 12px;
+    padding: 25px 0 5px;
 }
 
 </style>
 """, unsafe_allow_html=True)
 
-# ==================================================
+# =====================================================
 # HEADER
-# ==================================================
+# =====================================================
 
 st.markdown("""
 <div class="topbar">
     <div class="brand">OralCare</div>
-    <div class="brand-sub">Gum Health Screening Platform</div>
+    <div class="brand-subtitle">
+        Gum Health Screening Platform
+    </div>
 </div>
 """, unsafe_allow_html=True)
 
-# ==================================================
+# =====================================================
 # CLASS NAMES
-# ==================================================
+# =====================================================
 
 def get_class_names():
 
@@ -245,9 +240,9 @@ def get_class_names():
 
 CLASS_NAMES = get_class_names()
 
-# ==================================================
+# =====================================================
 # LOAD RESNET50 MODEL
-# ==================================================
+# =====================================================
 
 @st.cache_resource
 def load_model():
@@ -264,11 +259,17 @@ def load_model():
         len(CLASS_NAMES)
     )
 
-    checkpoint = torch.load(
-        MODEL_PATH,
-        map_location=DEVICE,
-        weights_only=False
-    )
+    try:
+        checkpoint = torch.load(
+            MODEL_PATH,
+            map_location=DEVICE,
+            weights_only=False
+        )
+    except TypeError:
+        checkpoint = torch.load(
+            MODEL_PATH,
+            map_location=DEVICE
+        )
 
     if isinstance(checkpoint, dict):
 
@@ -278,8 +279,9 @@ def load_model():
         elif "state_dict" in checkpoint:
             state_dict = checkpoint["state_dict"]
 
-        elif "model" in checkpoint and isinstance(
-            checkpoint["model"], dict
+        elif (
+            "model" in checkpoint
+            and isinstance(checkpoint["model"], dict)
         ):
             state_dict = checkpoint["model"]
 
@@ -302,9 +304,9 @@ def load_model():
     return model
 
 
-# ==================================================
+# =====================================================
 # IMAGE PREPROCESSING
-# ==================================================
+# =====================================================
 
 image_transform = transforms.Compose([
 
@@ -319,9 +321,9 @@ image_transform = transforms.Compose([
 
 ])
 
-# ==================================================
+# =====================================================
 # PREDICTION FUNCTION
-# ==================================================
+# =====================================================
 
 def predict_image(image):
 
@@ -329,19 +331,19 @@ def predict_image(image):
 
     image = image.convert("RGB")
 
-    input_tensor = image_transform(image)
+    image_tensor = image_transform(image)
 
-    input_tensor = input_tensor.unsqueeze(0).to(DEVICE)
+    image_tensor = image_tensor.unsqueeze(0).to(DEVICE)
 
     with torch.inference_mode():
 
-        output = model(input_tensor)
+        output = model(image_tensor)
 
         probabilities = torch.softmax(output, dim=1)[0]
 
     predicted_index = probabilities.argmax().item()
 
-    result = {
+    return {
         "class": CLASS_NAMES[predicted_index],
         "confidence": float(
             probabilities[predicted_index].item()
@@ -349,26 +351,20 @@ def predict_image(image):
         "probabilities": probabilities.cpu().tolist()
     }
 
-    return result
 
-
-# ==================================================
-# RESULT DISPLAY FUNCTION
-# ==================================================
+# =====================================================
+# RESULT DISPLAY
+# =====================================================
 
 def display_result(result):
 
-    st.success("Screening Completed")
+    st.success("Screening completed successfully.")
 
-    st.markdown(
-        f"""
-        <div class="result-box">
-            <b>Predicted Condition</b>
-            <h2>{result["class"].replace("_", " ")}</h2>
-        </div>
-        """,
-        unsafe_allow_html=True
-    )
+    predicted_class = result["class"].replace("_", " ")
+
+    st.subheader("Predicted Condition")
+
+    st.markdown(f"## {predicted_class}")
 
     col1, col2 = st.columns(2)
 
@@ -392,31 +388,34 @@ def display_result(result):
     ):
 
         st.write(
-            f'{name.replace("_", " ")} — '
-            f'{probability * 100:.2f}%'
+            f"{name.replace('_', ' ')} — "
+            f"{probability * 100:.2f}%"
         )
 
         st.progress(float(probability))
 
 
-# ==================================================
-# PAGE 1: HOME
-# ==================================================
+# =====================================================
+# HOME PAGE
+# =====================================================
 
 if st.session_state.page == "home":
 
-    left, right = st.columns([1.35, 1], gap="large")
+    left, right = st.columns(
+        [1.35, 1],
+        gap="large"
+    )
 
     with left:
 
         st.markdown("""
-        <div class="hero">
+        <div class="hero-card">
 
-            <div style="color:#19764f;font-weight:700;">
+            <div class="hero-label">
                 ORAL HEALTH AWARENESS
             </div>
 
-            <div class="hero-title">
+            <div class="hero-heading">
                 A Healthier Smile<br>
                 Starts Here.
             </div>
@@ -447,13 +446,17 @@ if st.session_state.page == "home":
     with right:
 
         st.markdown("""
-        <div class="hero-visual">
+        <div class="visual-card">
 
-            <div class="tooth-icon">🦷</div>
+            <div style="font-size:95px; margin-top:25px;">
+                🦷
+            </div>
 
             <div class="visual-title">
                 Your Oral Health Matters
             </div>
+
+            <br>
 
             <div class="visual-description">
                 Camera-based and image-based screening
@@ -463,48 +466,52 @@ if st.session_state.page == "home":
         """, unsafe_allow_html=True)
 
     st.write("")
+    st.markdown(
+        '<div class="section-heading">About OralCare</div>',
+        unsafe_allow_html=True
+    )
 
-    st.markdown("### About OralCare")
+    st.write("")
 
-    a, b, c = st.columns(3)
+    col1, col2, col3 = st.columns(3)
 
-    with a:
+    with col1:
 
         st.markdown("""
-        <div class="section-card">
-            <div class="section-title">01. Capture</div>
-            <p class="muted">
+        <div class="feature-card">
+            <div class="feature-title">01. Capture</div>
+            <div class="feature-description">
                 Capture an oral image using your camera.
-            </p>
+            </div>
         </div>
         """, unsafe_allow_html=True)
 
-    with b:
+    with col2:
 
         st.markdown("""
-        <div class="section-card">
-            <div class="section-title">02. Upload</div>
-            <p class="muted">
+        <div class="feature-card">
+            <div class="feature-title">02. Upload</div>
+            <div class="feature-description">
                 Select an existing image from your device.
-            </p>
+            </div>
         </div>
         """, unsafe_allow_html=True)
 
-    with c:
+    with col3:
 
         st.markdown("""
-        <div class="section-card">
-            <div class="section-title">03. Review</div>
-            <p class="muted">
+        <div class="feature-card">
+            <div class="feature-title">03. Review</div>
+            <div class="feature-description">
                 View the predicted condition and probabilities.
-            </p>
+            </div>
         </div>
         """, unsafe_allow_html=True)
 
 
-# ==================================================
-# PAGE 2: SCREENING
-# ==================================================
+# =====================================================
+# SCREENING PAGE
+# =====================================================
 
 elif st.session_state.page == "screening":
 
@@ -517,13 +524,12 @@ elif st.session_state.page == "screening":
         st.rerun()
 
     st.markdown(
-        '<div class="section-title">Gum Health Screening</div>',
+        '<div class="section-heading">Gum Health Screening</div>',
         unsafe_allow_html=True
     )
 
-    st.markdown(
-        '<p class="muted">Choose a method to capture or select an oral image.</p>',
-        unsafe_allow_html=True
+    st.caption(
+        "Capture an oral image or upload an existing image."
     )
 
     camera_tab, upload_tab = st.tabs([
@@ -531,76 +537,68 @@ elif st.session_state.page == "screening":
         "Upload Image"
     ])
 
-    # ==================================================
+    # -------------------------------------------------
     # CAMERA CAPTURE
-    # ==================================================
+    # -------------------------------------------------
 
     with camera_tab:
 
-        st.markdown("### Capture Oral Image")
+        st.subheader("Capture Oral Image")
 
         st.write(
-            "Allow camera access, position the oral area clearly "
-            "and capture an image."
+            "Allow camera access and capture a clear oral image."
         )
 
         camera_image = st.camera_input(
-            "Take a picture",
+            "Capture Image",
             key="oral_camera_capture"
         )
 
         if camera_image is not None:
 
-            try:
+            captured_image = Image.open(
+                camera_image
+            ).convert("RGB")
 
-                captured_image = Image.open(
-                    camera_image
-                ).convert("RGB")
+            st.image(
+                captured_image,
+                caption="Captured Oral Image",
+                use_container_width=True
+            )
 
-                st.image(
-                    captured_image,
-                    caption="Captured Oral Image",
-                    use_container_width=True
-                )
+            if st.button(
+                "Predict Captured Image",
+                type="primary",
+                use_container_width=True,
+                key="camera_predict"
+            ):
 
-                if st.button(
-                    "Predict Captured Image",
-                    type="primary",
-                    use_container_width=True,
-                    key="camera_predict"
-                ):
+                try:
 
-                    try:
+                    with st.spinner("Analyzing image..."):
 
-                        with st.spinner("Analyzing captured image..."):
+                        result = predict_image(captured_image)
 
-                            result = predict_image(captured_image)
+                        st.session_state.result = result
+                        st.session_state.result_source = "camera"
 
-                            st.session_state.result = result
-                            st.session_state.result_source = "camera"
+                except Exception as error:
 
-                    except Exception as e:
+                    st.error("Prediction failed.")
+                    st.exception(error)
 
-                        st.error("Unable to complete screening.")
-                        st.code(str(e))
-
-            except Exception as e:
-
-                st.error("Unable to read captured image.")
-                st.code(str(e))
-
-    # ==================================================
+    # -------------------------------------------------
     # IMAGE UPLOAD
-    # ==================================================
+    # -------------------------------------------------
 
     with upload_tab:
 
-        st.markdown("### Upload Oral Image")
+        st.subheader("Upload Oral Image")
 
         uploaded_file = st.file_uploader(
-            "Choose an image from your device",
+            "Choose an image",
             type=["jpg", "jpeg", "png"],
-            key="oral_upload"
+            key="oral_image_upload"
         )
 
         uploaded_image = None
@@ -621,7 +619,7 @@ elif st.session_state.page == "screening":
 
             except Exception:
 
-                st.error("Unable to read this image.")
+                st.error("Unable to read the selected image.")
 
         if st.button(
             "Predict Uploaded Image",
@@ -632,25 +630,28 @@ elif st.session_state.page == "screening":
 
             try:
 
-                with st.spinner("Analyzing uploaded image..."):
+                with st.spinner("Analyzing image..."):
 
                     result = predict_image(uploaded_image)
 
                     st.session_state.result = result
                     st.session_state.result_source = "upload"
 
-            except Exception as e:
+            except Exception as error:
 
-                st.error("Unable to complete screening.")
-                st.code(str(e))
+                st.error("Prediction failed.")
+                st.exception(error)
 
-    # ==================================================
-    # COMMON SCREENING RESULT
-    # ==================================================
+    # -------------------------------------------------
+    # SCREENING RESULT
+    # -------------------------------------------------
 
     st.divider()
 
-    st.markdown("### Screening Result")
+    st.markdown(
+        '<div class="section-heading">Screening Result</div>',
+        unsafe_allow_html=True
+    )
 
     if st.session_state.result is not None:
 
@@ -665,29 +666,25 @@ elif st.session_state.page == "screening":
     else:
 
         st.info(
-            "Capture or upload an oral image to view the screening result."
+            "Your screening result will appear here after prediction."
         )
 
-    # ==================================================
-    # MEDICAL DISCLAIMER
-    # ==================================================
-
-    st.markdown("""
-    <div class="result-box">
-        <b>Important Note</b><br>
-        This platform provides image-based screening support.
-        It is not a medical diagnosis. Consult a qualified
-        dental professional for clinical evaluation.
-    </div>
-    """, unsafe_allow_html=True)
+    st.warning(
+        "This platform provides image-based screening support "
+        "and is not a medical diagnosis. Consult a qualified "
+        "dental professional for clinical evaluation."
+    )
 
 
-# ==================================================
+# =====================================================
 # FOOTER
-# ==================================================
+# =====================================================
 
-st.markdown("""
-<div class="footer">
-    OralCare | Early Detection | Better Oral Health
-</div>
-""", unsafe_allow_html=True)
+st.markdown("---")
+
+st.markdown(
+    '<div class="footer">'
+    'OralCare | Early Detection | Better Oral Health'
+    '</div>',
+    unsafe_allow_html=True
+)
