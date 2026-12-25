@@ -78,22 +78,6 @@ st.markdown("""
     font-size: 14px;
 }
 
-.topbar {
-    background: white;
-    padding: 18px 25px;
-    border: 1px solid #e0ebe3;
-    border-radius: 14px;
-    margin-bottom: 28px;
-}
-
-.hero-card {
-    background: linear-gradient(120deg, #e6f3eb, #f7fbf8);
-    border: 1px solid #dcebe1;
-    border-radius: 20px;
-    padding: 45px 35px;
-    min-height: 310px;
-}
-
 .hero-label {
     color: #19764f;
     font-size: 14px;
@@ -101,68 +85,7 @@ st.markdown("""
     letter-spacing: 1px;
 }
 
-.hero-heading {
-    color: #174d3b;
-    font-size: 40px;
-    font-weight: 750;
-    line-height: 1.2;
-    margin-top: 20px;
-}
-
-.hero-description {
-    color: #5d7468;
-    font-size: 16px;
-    line-height: 1.8;
-    margin-top: 18px;
-}
-
-.visual-card {
-    background: white;
-    border: 1px solid #dcebe1;
-    border-radius: 20px;
-    min-height: 310px;
-    padding: 35px 20px;
-    text-align: center;
-}
-
-.visual-title {
-    color: #176447;
-    font-size: 22px;
-    font-weight: 700;
-}
-
-.visual-description {
-    color: #71847a;
-    font-size: 14px;
-}
-
-.feature-card {
-    background: white;
-    border: 1px solid #e0ebe3;
-    border-radius: 14px;
-    padding: 22px;
-    min-height: 130px;
-}
-
-.feature-title {
-    color: #176447;
-    font-size: 19px;
-    font-weight: 700;
-}
-
-.feature-description {
-    color: #71847a;
-    font-size: 14px;
-    margin-top: 10px;
-}
-
-.section-heading {
-    color: #174d3b;
-    font-size: 25px;
-    font-weight: 700;
-}
-
-.stButton > button {
+div.stButton > button {
     background-color: #19764f;
     color: white;
     border: none;
@@ -171,24 +94,24 @@ st.markdown("""
     font-weight: 650;
 }
 
-.stButton > button:hover {
+div.stButton > button:hover {
     background-color: #125b3c;
     color: white;
     border: none;
 }
 
 div[data-testid="stMetric"] {
-    background: white;
+    background-color: white;
     border: 1px solid #e0ebe3;
     border-radius: 12px;
-    padding: 16px;
+    padding: 15px;
 }
 
 .footer {
     text-align: center;
     color: #71847a;
     font-size: 13px;
-    padding: 25px 0 5px;
+    padding: 20px 0;
 }
 
 </style>
@@ -198,14 +121,19 @@ div[data-testid="stMetric"] {
 # HEADER
 # =====================================================
 
-st.markdown("""
-<div class="topbar">
-    <div class="brand">OralCare</div>
-    <div class="brand-subtitle">
-        Gum Health Screening Platform
-    </div>
-</div>
-""", unsafe_allow_html=True)
+with st.container(border=True):
+
+    st.markdown(
+        '<div class="brand">OralCare</div>',
+        unsafe_allow_html=True
+    )
+
+    st.markdown(
+        '<div class="brand-subtitle">'
+        'Gum Health Screening Platform'
+        '</div>',
+        unsafe_allow_html=True
+    )
 
 # =====================================================
 # CLASS NAMES
@@ -226,7 +154,10 @@ def get_class_names():
         try:
             return [
                 name for name, index in
-                sorted(data.items(), key=lambda item: int(item[1]))
+                sorted(
+                    data.items(),
+                    key=lambda item: int(item[1])
+                )
             ]
         except (ValueError, TypeError):
             return list(data.keys())
@@ -299,7 +230,6 @@ def load_model():
 
     return model
 
-
 # =====================================================
 # IMAGE PREPROCESSING
 # =====================================================
@@ -347,20 +277,17 @@ def predict_image(image):
         "probabilities": probabilities.cpu().tolist()
     }
 
-
 # =====================================================
-# DISPLAY RESULT
+# RESULT DISPLAY
 # =====================================================
 
 def display_result(result):
 
     st.success("Screening completed successfully.")
 
-    predicted_class = result["class"].replace("_", " ")
-
     st.subheader("Predicted Condition")
 
-    st.markdown(f"## {predicted_class}")
+    st.title(result["class"].replace("_", " "))
 
     col1, col2 = st.columns(2)
 
@@ -384,36 +311,35 @@ def display_result(result):
     ):
 
         st.write(
-            f"{name.replace('_', ' ')} — "
-            f"{probability * 100:.2f}%"
+            f'{name.replace("_", " ")} — '
+            f'{probability * 100:.2f}%'
         )
 
         st.progress(float(probability))
 
-
-
 # =====================================================
-# HOME PAGE - NATIVE STREAMLIT UI
+# HOME PAGE
 # =====================================================
 
 if st.session_state.page == "home":
 
-    left, right = st.columns([1.35, 1], gap="large")
+    left, right = st.columns(
+        [1.35, 1],
+        gap="large"
+    )
 
     with left:
 
-        st.container(border=True)
-
         with st.container(border=True):
 
-            st.caption("ORAL HEALTH AWARENESS")
-
             st.markdown(
-                """
-                # A Healthier Smile
-                # Starts Here.
-                """
+                '<div class="hero-label">'
+                'ORAL HEALTH AWARENESS'
+                '</div>',
+                unsafe_allow_html=True
             )
+
+            st.title("A Healthier Smile. Starts Here.")
 
             st.write(
                 "A digital oral screening platform for reviewing "
@@ -444,14 +370,10 @@ if st.session_state.page == "home":
                 unsafe_allow_html=True
             )
 
-            st.markdown(
-                "### Your Oral Health Matters",
-                text_alignment="center"
-            )
+            st.markdown("### Your Oral Health Matters")
 
             st.write(
-                "Camera-based and image-based screening",
-                text_alignment="center"
+                "Camera-based and image-based screening"
             )
 
     st.write("")
@@ -490,8 +412,6 @@ if st.session_state.page == "home":
                 "View the predicted condition and probabilities."
             )
 
-
-
 # =====================================================
 # SCREENING PAGE
 # =====================================================
@@ -506,12 +426,9 @@ elif st.session_state.page == "screening":
 
         st.rerun()
 
-    st.markdown(
-        '<div class="section-heading">Gum Health Screening</div>',
-        unsafe_allow_html=True
-    )
+    st.title("Gum Health Screening")
 
-    st.caption(
+    st.write(
         "Capture an oral image or upload an existing image."
     )
 
@@ -522,7 +439,7 @@ elif st.session_state.page == "screening":
 
     # =================================================
     # CAMERA CAPTURE
-    # BUILT-IN CAMERA AND EXTERNAL USB WEBCAM
+    # BUILT-IN AND EXTERNAL WEBCAM
     # =================================================
 
     with camera_tab:
@@ -531,12 +448,12 @@ elif st.session_state.page == "screening":
 
         st.write(
             "Connect your built-in camera or external USB webcam. "
-            "Allow camera access in your browser."
+            "Allow camera permission in your browser."
         )
 
         st.info(
-            "If multiple cameras are connected, select your "
-            "preferred webcam in your browser's camera settings."
+            "If multiple cameras are connected, choose your "
+            "preferred camera through your browser's camera settings."
         )
 
         camera_image = st.camera_input(
@@ -565,18 +482,23 @@ elif st.session_state.page == "screening":
                     key="camera_predict"
                 ):
 
-                    with st.spinner("Analyzing captured image..."):
+                    try:
 
-                        result = predict_image(captured_image)
+                        with st.spinner("Analyzing captured image..."):
 
-                        st.session_state.result = result
-                        st.session_state.result_source = "camera"
+                            result = predict_image(captured_image)
 
-                    st.success("Prediction completed.")
+                            st.session_state.result = result
+                            st.session_state.result_source = "camera"
+
+                    except Exception as error:
+
+                        st.error("Prediction failed.")
+                        st.exception(error)
 
             except Exception as error:
 
-                st.error("Unable to process camera image.")
+                st.error("Unable to read captured image.")
                 st.exception(error)
 
     # =================================================
@@ -629,11 +551,9 @@ elif st.session_state.page == "screening":
                     st.session_state.result = result
                     st.session_state.result_source = "upload"
 
-                st.success("Prediction completed.")
-
             except Exception as error:
 
-                st.error("Unable to process uploaded image.")
+                st.error("Prediction failed.")
                 st.exception(error)
 
     # =================================================
@@ -642,10 +562,7 @@ elif st.session_state.page == "screening":
 
     st.divider()
 
-    st.markdown(
-        '<div class="section-heading">Screening Result</div>',
-        unsafe_allow_html=True
-    )
+    st.subheader("Screening Result")
 
     if st.session_state.result is not None:
 
@@ -669,12 +586,11 @@ elif st.session_state.page == "screening":
         "dental professional for clinical evaluation."
     )
 
-
 # =====================================================
 # FOOTER
 # =====================================================
 
-st.markdown("---")
+st.divider()
 
 st.markdown(
     '<div class="footer">'
