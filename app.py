@@ -391,8 +391,9 @@ def display_result(result):
         st.progress(float(probability))
 
 
+
 # =====================================================
-# HOME PAGE
+# HOME PAGE - NATIVE STREAMLIT UI
 # =====================================================
 
 if st.session_state.page == "home":
@@ -401,106 +402,94 @@ if st.session_state.page == "home":
 
     with left:
 
-        st.markdown("""
-        <div class="hero-card">
+        st.container(border=True)
 
-            <div class="hero-label">
-                ORAL HEALTH AWARENESS
-            </div>
+        with st.container(border=True):
 
-            <div class="hero-heading">
-                A Healthier Smile<br>
-                Starts Here.
-            </div>
+            st.caption("ORAL HEALTH AWARENESS")
 
-            <div class="hero-description">
-                A digital oral screening platform for reviewing
-                oral images and supporting early awareness of
-                oral health conditions.
-            </div>
+            st.markdown(
+                """
+                # A Healthier Smile
+                # Starts Here.
+                """
+            )
 
-        </div>
-        """, unsafe_allow_html=True)
+            st.write(
+                "A digital oral screening platform for reviewing "
+                "oral images and supporting early awareness of "
+                "oral health conditions."
+            )
 
-        st.write("")
+            st.write("")
 
-        if st.button(
-            "Start Screening",
-            type="primary",
-            use_container_width=True
-        ):
+            if st.button(
+                "Start Screening",
+                type="primary",
+                use_container_width=True
+            ):
 
-            st.session_state.page = "screening"
-            st.session_state.result = None
-            st.session_state.result_source = None
+                st.session_state.page = "screening"
+                st.session_state.result = None
+                st.session_state.result_source = None
 
-            st.rerun()
+                st.rerun()
 
     with right:
 
-        st.markdown("""
-        <div class="visual-card">
+        with st.container(border=True):
 
-            <div style="font-size:95px; margin-top:25px;">
-                🦷
-            </div>
+            st.markdown(
+                "<h1 style='text-align:center;'>🦷</h1>",
+                unsafe_allow_html=True
+            )
 
-            <div class="visual-title">
-                Your Oral Health Matters
-            </div>
+            st.markdown(
+                "### Your Oral Health Matters",
+                text_alignment="center"
+            )
 
-            <br>
-
-            <div class="visual-description">
-                Camera-based and image-based screening
-            </div>
-
-        </div>
-        """, unsafe_allow_html=True)
+            st.write(
+                "Camera-based and image-based screening",
+                text_alignment="center"
+            )
 
     st.write("")
 
-    st.markdown(
-        '<div class="section-heading">About OralCare</div>',
-        unsafe_allow_html=True
-    )
-
-    st.write("")
+    st.subheader("About OralCare")
 
     col1, col2, col3 = st.columns(3)
 
     with col1:
 
-        st.markdown("""
-        <div class="feature-card">
-            <div class="feature-title">01. Capture</div>
-            <div class="feature-description">
-                Capture an oral image using your camera.
-            </div>
-        </div>
-        """, unsafe_allow_html=True)
+        with st.container(border=True):
+
+            st.markdown("### 01. Capture")
+
+            st.write(
+                "Capture an oral image using your camera."
+            )
 
     with col2:
 
-        st.markdown("""
-        <div class="feature-card">
-            <div class="feature-title">02. Upload</div>
-            <div class="feature-description">
-                Select an existing image from your device.
-            </div>
-        </div>
-        """, unsafe_allow_html=True)
+        with st.container(border=True):
+
+            st.markdown("### 02. Upload")
+
+            st.write(
+                "Select an existing image from your device."
+            )
 
     with col3:
 
-        st.markdown("""
-        <div class="feature-card">
-            <div class="feature-title">03. Review</div>
-            <div class="feature-description">
-                View the predicted condition and probabilities.
-            </div>
-        </div>
-        """, unsafe_allow_html=True)
+        with st.container(border=True):
+
+            st.markdown("### 03. Review")
+
+            st.write(
+                "View the predicted condition and probabilities."
+            )
+
 
 
 # =====================================================
