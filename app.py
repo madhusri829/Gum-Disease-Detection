@@ -390,7 +390,7 @@ elif st.session_state.page == "screening":
     left, right = st.columns(2, gap="large")
 
     with left:
-        st.markdown('<div class="section-card">', unsafe_allow_html=True)
+       
         st.markdown("### Upload Oral Image")
 
         uploaded_file = st.file_uploader(
@@ -419,7 +419,7 @@ elif st.session_state.page == "screening":
         )
 
     with right:
-        st.markdown('<div class="section-card">', unsafe_allow_html=True)
+        
         st.markdown("### Screening Result")
 
         if start and image is not None:
