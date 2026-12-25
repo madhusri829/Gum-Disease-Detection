@@ -1,7 +1,5 @@
-streamlit>=1.37
+streamlit
 torch
 torchvision
 Pillow
 numpy
-streamlit-webrtc
-av
