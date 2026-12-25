@@ -5,22 +5,24 @@ from pathlib import Path
 import streamlit as st
 import torch
 import torch.nn as nn
+import torchvision.models as models
+from torchvision import transforms
 from PIL import Image
-from torchvision import models, transforms
 
-# ---------------- PAGE CONFIGURATION ----------------
+
+# -------------------- PAGE SETTINGS --------------------
 
 st.set_page_config(
-    page_title="OralCare | Gum Health",
-    page_icon="🦷",
+    page_title="OralCare | Gum Health Screening",
+    page_icon=None,
     layout="wide",
     initial_sidebar_state="collapsed"
 )
 
 BASE_DIR = Path(__file__).resolve().parent
+
 MODEL_PATH = BASE_DIR / "ResNet50_Gum_Disease_Final.pth"
 CLASS_PATH = BASE_DIR / "class_names.json"
-BANNER_PATH = BASE_DIR / "assets" / "dental_banner.png"
 
 DEFAULT_CLASSES = [
     "Calculus",
@@ -31,254 +33,167 @@ DEFAULT_CLASSES = [
     "Tooth_Discoloration"
 ]
 
-# ---------------- PROFESSIONAL UI DESIGN ----------------
+
+# -------------------- CUSTOM DESIGN --------------------
 
 st.markdown("""
 <style>
+    .stApp {
+        background-color: #f7faf8;
+    }
 
-@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&display=swap');
+    .block-container {
+        padding-top: 2rem;
+        max-width: 1200px;
+    }
 
-html, body, [class*="css"] {
-    font-family: 'DM Sans', sans-serif;
-}
+    h1, h2, h3 {
+        color: #174d3b;
+    }
 
-.stApp {
-    background: #f5faf7;
-    color: #183b30;
-}
+    .main-header {
+        background: #ffffff;
+        padding: 25px 30px;
+        border-radius: 14px;
+        border: 1px solid #e0ebe4;
+        margin-bottom: 20px;
+    }
 
-.block-container {
-    max-width: 1450px;
-    padding-top: 1rem;
-    padding-bottom: 1.5rem;
-}
+    .brand {
+        color: #176b4b;
+        font-size: 30px;
+        font-weight: 700;
+    }
 
-#MainMenu, footer {
-    visibility: hidden;
-}
+    .tagline {
+        color: #60756a;
+        font-size: 15px;
+        margin-top: 5px;
+    }
 
-header[data-testid="stHeader"] {
-    background: transparent;
-}
+    .section-card {
+        background: #ffffff;
+        padding: 22px;
+        border-radius: 14px;
+        border: 1px solid #e0ebe4;
+        min-height: 250px;
+    }
 
-.top-banner {
-    background: linear-gradient(100deg, #e7f7ef, #ffffff, #d7f1e4);
-    border: 1px solid #d8eae0;
-    border-radius: 16px;
-    padding: 24px;
-    margin-bottom: 15px;
-}
+    .section-title {
+        color: #174d3b;
+        font-size: 21px;
+        font-weight: 700;
+        margin-bottom: 15px;
+    }
 
-.brand {
-    color: #075c3e;
-    font-size: 2.2rem;
-    font-weight: 700;
-}
+    .stButton > button {
+        background-color: #19764f;
+        color: white;
+        border: none;
+        border-radius: 8px;
+        font-weight: 600;
+        min-height: 45px;
+    }
 
-.tagline {
-    color: #547365;
-    font-size: 1rem;
-}
+    .stButton > button:hover {
+        background-color: #125b3c;
+        color: white;
+    }
 
-.nav-bar {
-    background: #075c3e;
-    color: white;
-    border-radius: 10px;
-    padding: 13px 20px;
-    margin: 12px 0 22px 0;
-    font-weight: 600;
-}
+    .footer {
+        text-align: center;
+        color: #718278;
+        padding: 25px 5px;
+        font-size: 13px;
+    }
 
-.section-card {
-    background: white;
-    border: 1px solid #d9e9e1;
-    border-radius: 16px;
-    padding: 18px;
-    box-shadow: 0 3px 14px rgba(14,72,49,0.045);
-}
-
-.section-heading {
-    background: #075c3e;
-    color: white;
-    border-radius: 11px;
-    padding: 14px 16px;
-    font-size: 1.15rem;
-    font-weight: 700;
-    margin-bottom: 18px;
-}
-
-.result-panel {
-    background: #e6f7ed;
-    border: 1px solid #b8e6ca;
-    border-radius: 13px;
-    padding: 22px;
-    margin: 12px 0 20px 0;
-}
-
-.result-name {
-    color: #075c3e;
-    font-size: 1.55rem;
-    font-weight: 700;
-}
-
-.muted {
-    color: #60786d;
-    font-size: 0.93rem;
-}
-
-.tip-panel {
-    background: #eff9f3;
-    border: 1px solid #cce9d8;
-    border-radius: 12px;
-    padding: 16px;
-    margin-top: 18px;
-    color: #285a45;
-}
-
-.footer-bar {
-    background: #075c3e;
-    color: white;
-    padding: 17px;
-    border-radius: 12px;
-    text-align: center;
-    margin-top: 25px;
-    font-weight: 500;
-}
-
-div[data-testid="stFileUploader"] {
-    background: #fbfefd;
-    border: 1.5px dashed #a9cfc0;
-    border-radius: 14px;
-    padding: 14px;
-}
-
-div.stButton > button {
-    width: 100%;
-    min-height: 3.1rem;
-    background: #08794f;
-    color: white;
-    border: none;
-    border-radius: 10px;
-    font-weight: 700;
-    font-size: 1rem;
-}
-
-div.stButton > button:hover {
-    background: #056641;
-    color: white;
-    border: none;
-}
-
-div[data-testid="stImage"] img {
-    border-radius: 12px;
-}
-
+    .note {
+        background: #edf6f0;
+        padding: 15px;
+        border-radius: 10px;
+        color: #315d47;
+        border-left: 4px solid #19764f;
+        font-size: 14px;
+    }
 </style>
 """, unsafe_allow_html=True)
 
-# ---------------- HEADER ----------------
 
-if BANNER_PATH.exists():
-    st.image(str(BANNER_PATH), use_container_width=True)
-else:
-    st.markdown("""
-    <div class="top-banner">
-        <div class="brand">🦷 OralCare | Gum Health Screening</div>
-        <div class="tagline">
-            Healthy gums. Healthy you.
-        </div>
-    </div>
-    """, unsafe_allow_html=True)
+# -------------------- LOAD CLASS NAMES --------------------
 
-st.markdown("""
-<div class="nav-bar">
-    🏠 &nbsp; Home
-    &nbsp;&nbsp;&nbsp; │ &nbsp;&nbsp;
-    ⓘ &nbsp; About
-    &nbsp;&nbsp;&nbsp; │ &nbsp;&nbsp;
-    ♥ &nbsp; Oral Health Tips
-</div>
-""", unsafe_allow_html=True)
+def load_classes():
+    if not CLASS_PATH.exists():
+        return DEFAULT_CLASSES
 
-# ---------------- MODEL LOADING ----------------
+    with open(CLASS_PATH, "r") as file:
+        data = json.load(file)
+
+    if isinstance(data, list):
+        return data
+
+    if isinstance(data, dict):
+        try:
+            return [
+                name for name, index in
+                sorted(data.items(), key=lambda item: int(item[1]))
+            ]
+        except (ValueError, TypeError):
+            return list(data.keys())
+
+    return DEFAULT_CLASSES
+
+
+CLASS_NAMES = load_classes()
+
+
+# -------------------- LOAD MODEL --------------------
 
 @st.cache_resource
 def load_screening_model():
 
-    if not MODEL_PATH.is_file():
-        raise FileNotFoundError("Screening service unavailable.")
-
-    classes = DEFAULT_CLASSES
-
-    if CLASS_PATH.exists():
-        try:
-            with open(CLASS_PATH, "r", encoding="utf-8") as f:
-                loaded_classes = json.load(f)
-
-            if isinstance(loaded_classes, list):
-                classes = loaded_classes
-
-            elif isinstance(loaded_classes, dict):
-                if all(str(k).isdigit() for k in loaded_classes):
-                    classes = [
-                        loaded_classes[str(i)]
-                        for i in range(len(loaded_classes))
-                    ]
-                else:
-                    classes = [
-                        k for k, v in sorted(
-                            loaded_classes.items(),
-                            key=lambda item: item[1]
-                        )
-                    ]
-
-        except Exception:
-            classes = DEFAULT_CLASSES
-
-    if len(classes) != 6:
-        classes = DEFAULT_CLASSES
+    if not MODEL_PATH.exists():
+        raise FileNotFoundError(
+            f"Model file not found: {MODEL_PATH.name}"
+        )
 
     model = models.resnet50(weights=None)
-    model.fc = nn.Linear(
-        model.fc.in_features,
-        len(classes)
+    model.fc = nn.Linear(model.fc.in_features, len(CLASS_NAMES))
+
+    checkpoint = torch.load(
+        MODEL_PATH,
+        map_location="cpu",
+        weights_only=False
     )
 
-    try:
-        checkpoint = torch.load(
-            MODEL_PATH,
-            map_location="cpu",
-            weights_only=True
-        )
-    except TypeError:
-        checkpoint = torch.load(
-            MODEL_PATH,
-            map_location="cpu"
-        )
-
     if isinstance(checkpoint, dict):
-        for key in ["state_dict", "model_state_dict", "model"]:
-            if key in checkpoint and isinstance(checkpoint[key], dict):
-                checkpoint = checkpoint[key]
-                break
+        if "model_state_dict" in checkpoint:
+            state_dict = checkpoint["model_state_dict"]
+        elif "state_dict" in checkpoint:
+            state_dict = checkpoint["state_dict"]
+        elif "model" in checkpoint and isinstance(
+            checkpoint["model"], dict
+        ):
+            state_dict = checkpoint["model"]
+        else:
+            state_dict = checkpoint
+    else:
+        state_dict = checkpoint.state_dict()
 
-    cleaned_state = {}
+    # Remove DataParallel prefixes if present
+    state_dict = {
+        key.replace("module.", "", 1): value
+        for key, value in state_dict.items()
+    }
 
-    for key, value in checkpoint.items():
-        if key.startswith("module."):
-            key = key.replace("module.", "", 1)
-
-        cleaned_state[key] = value
-
-    model.load_state_dict(cleaned_state, strict=True)
+    model.load_state_dict(state_dict)
     model.eval()
 
-    return model, classes
+    return model
 
 
-# ---------------- IMAGE PREPROCESSING ----------------
+# -------------------- IMAGE PREPROCESSING --------------------
 
-image_transform = transforms.Compose([
+transform = transforms.Compose([
     transforms.Resize((224, 224)),
     transforms.ToTensor(),
     transforms.Normalize(
@@ -288,224 +203,146 @@ image_transform = transforms.Compose([
 ])
 
 
-# ---------------- MAIN APPLICATION ----------------
+# -------------------- HEADER --------------------
 
-left_col, right_col = st.columns(
-    [0.82, 1.38],
-    gap="large"
-)
+st.markdown("""
+<div class="main-header">
+    <div class="brand">OralCare</div>
+    <div class="tagline">Gum Health Screening</div>
+    <div class="tagline">
+        A digital platform for reviewing oral images
+        and supporting oral health awareness.
+    </div>
+</div>
+""", unsafe_allow_html=True)
 
-# ---------------- LEFT: IMAGE UPLOAD ----------------
+
+# -------------------- MAIN CONTENT --------------------
+
+left_col, right_col = st.columns(2, gap="large")
 
 with left_col:
 
     st.markdown(
-        '<div class="section-card">',
-        unsafe_allow_html=True
-    )
-
-    st.markdown(
-        '<div class="section-heading">☁️ &nbsp; Upload Oral Image</div>',
-        unsafe_allow_html=True
-    )
-
-    st.markdown(
-        '<p class="muted" style="text-align:center;">'
-        'Upload a clear image of your gums for screening.'
-        '</p>',
+        '<div class="section-title">Upload Oral Image</div>',
         unsafe_allow_html=True
     )
 
     uploaded_file = st.file_uploader(
         "Choose an oral image",
-        type=["jpg", "jpeg", "png"],
-        label_visibility="collapsed"
+        type=["jpg", "jpeg", "png"]
     )
-
-    original_image = None
 
     if uploaded_file is not None:
+        image = Image.open(uploaded_file).convert("RGB")
 
-        try:
-            original_image = Image.open(
-                uploaded_file
-            ).convert("RGB")
-
-            st.image(
-                original_image,
-                caption="Uploaded Oral Image",
-                use_container_width=True
-            )
-
-        except Exception:
-            st.error("Unable to open this image. Please upload another.")
+        st.image(
+            image,
+            caption="Uploaded Oral Image",
+            use_container_width=True
+        )
 
     else:
-
-        st.markdown("""
-        <div class="tip-panel" style="text-align:center;">
-            <div style="font-size:2.5rem;">🦷</div>
-            <b>Your oral image preview will appear here.</b>
-            <p class="muted">
-                Select a clear, well-lit image.
-            </p>
-        </div>
-        """, unsafe_allow_html=True)
+        image = None
+        st.info("Upload an oral image to begin screening.")
 
     start_screening = st.button(
-        "⌕  Start Screening",
+        "Start Screening",
         type="primary",
-        disabled=original_image is None,
-        use_container_width=True
+        use_container_width=True,
+        disabled=image is None
     )
 
-    st.markdown("</div>", unsafe_allow_html=True)
 
-
-# ---------------- RIGHT: SCREENING RESULT ----------------
+# -------------------- SCREENING RESULT --------------------
 
 with right_col:
 
     st.markdown(
-        '<div class="section-card">',
+        '<div class="section-title">Screening Result</div>',
         unsafe_allow_html=True
     )
 
-    st.markdown(
-        '<div class="section-heading">▥ &nbsp; Screening Result</div>',
-        unsafe_allow_html=True
-    )
-
-    if start_screening and original_image is not None:
+    if start_screening and image is not None:
 
         try:
+            with st.spinner("Reviewing the uploaded image..."):
 
-            with st.spinner("Reviewing your oral image..."):
+                model = load_screening_model()
 
-                model, class_names = load_screening_model()
+                input_tensor = transform(image).unsqueeze(0)
 
-                input_tensor = image_transform(
-                    original_image
-                ).unsqueeze(0)
-
-                with torch.inference_mode():
-
+                with torch.no_grad():
                     outputs = model(input_tensor)
+                    probabilities = torch.softmax(outputs, dim=1)[0]
 
-                    probabilities = torch.softmax(
-                        outputs,
-                        dim=1
-                    )[0]
+                predicted_index = torch.argmax(probabilities).item()
+                predicted_class = CLASS_NAMES[predicted_index]
+                confidence = probabilities[predicted_index].item() * 100
 
-                predicted_index = int(
-                    torch.argmax(probabilities).item()
+            st.success("Screening completed")
+
+            st.markdown("**Screening Result**")
+            st.subheader(predicted_class.replace("_", " "))
+
+            st.metric(
+                label="Confidence",
+                value=f"{confidence:.2f}%"
+            )
+
+            st.markdown("**Class Probability**")
+
+            for index, class_name in enumerate(CLASS_NAMES):
+                probability = probabilities[index].item()
+                st.write(
+                    f"{class_name.replace('_', ' ')} — "
+                    f"{probability * 100:.2f}%"
                 )
-
-                predicted_class = class_names[predicted_index]
-
-                confidence = (
-                    float(probabilities[predicted_index].item()) * 100
-                )
-
-            st.session_state["screening_result"] = {
-                "class_names": class_names,
-                "probabilities": probabilities.tolist(),
-                "predicted_class": predicted_class,
-                "confidence": confidence
-            }
+                st.progress(float(probability))
 
         except FileNotFoundError:
             st.error(
-                "Screening is temporarily unavailable. Please try again later."
+                "Screening is temporarily unavailable. "
+                "Please try again later."
             )
 
         except Exception:
             st.error(
-                "Unable to complete screening. Please check your image and try again."
+                "Unable to complete screening. "
+                "Please try another image or try again later."
             )
-
-    result = st.session_state.get("screening_result")
-
-    if result:
-
-        display_name = result["predicted_class"].replace("_", " ")
-
-        st.markdown(f"""
-        <div class="result-panel">
-            <div class="result-name">
-                Gum Condition: {display_name}
-            </div>
-            <div style="color:#285a45;font-size:1.05rem;font-weight:600;">
-                Confidence: {result["confidence"]:.2f}%
-            </div>
-        </div>
-        """, unsafe_allow_html=True)
-
-        st.markdown("### Class Probabilities")
-
-        for class_name, probability in zip(
-            result["class_names"],
-            result["probabilities"]
-        ):
-
-            percentage = float(probability) * 100
-
-            label_col, bar_col, value_col = st.columns(
-                [1.2, 2.2, 0.55]
-            )
-
-            with label_col:
-                st.write(class_name.replace("_", " "))
-
-            with bar_col:
-                st.progress(
-                    min(max(float(probability), 0.0), 1.0)
-                )
-
-            with value_col:
-                st.write(f"{percentage:.1f}%")
 
     else:
+        st.info("Your screening result will appear here.")
 
         st.markdown("""
-        <div class="result-panel" style="text-align:center;padding:35px 18px;">
-            <div style="font-size:2.5rem;">🩺</div>
-            <div class="result-name">
-                Your Screening Result
-            </div>
-            <p class="muted">
-                Upload an oral image and select Start Screening.
-            </p>
-        </div>
-        """, unsafe_allow_html=True)
+        **What to expect**
 
-        st.markdown("### What to expect")
-
-        st.write("• A clear screening result")
-        st.write("• Visual class probability breakdown")
-        st.write("• Simple oral-health guidance")
-
-    st.markdown("""
-    <div class="tip-panel">
-        <b>ⓘ Important Note</b>
-        <br>
-        This screening is for informational purposes only
-        and is not a medical diagnosis. Please consult a
-        qualified dental professional for examination and treatment.
-    </div>
-    """, unsafe_allow_html=True)
-
-    st.markdown("</div>", unsafe_allow_html=True)
+        - Upload a clear oral image.
+        - Select Start Screening.
+        - Review the screening result.
+        - Consult a dental professional for evaluation.
+        """)
 
 
-# ---------------- FOOTER ----------------
+# -------------------- DISCLAIMER --------------------
+
+st.markdown("---")
 
 st.markdown("""
-<div class="footer-bar">
-    ♡ &nbsp; Early Detection
-    &nbsp;&nbsp; │ &nbsp;&nbsp;
-    🦷 &nbsp; Better Oral Health
-    &nbsp;&nbsp; │ &nbsp;&nbsp;
-    A Healthier Smile
+<div class="note">
+    <strong>Important Note:</strong>
+    This platform provides image-based screening support
+    and is not a substitute for professional dental
+    examination or medical diagnosis.
+</div>
+""", unsafe_allow_html=True)
+
+
+# -------------------- FOOTER --------------------
+
+st.markdown("""
+<div class="footer">
+    Early Detection | Better Oral Health | A Healthier Smile
 </div>
 """, unsafe_allow_html=True)
