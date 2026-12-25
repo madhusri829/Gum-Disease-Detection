@@ -4,7 +4,7 @@ import torch
 import torch.nn as nn
 import torchvision.models as models
 from torchvision import transforms
-from PIL import Image
+from PIL import Image, ImageOps
 from pathlib import Path
 import json
 
@@ -248,15 +248,20 @@ image_transform = transforms.Compose([
 ])
 
 # =====================================================
-# PREDICTION FUNCTION
+# COMMON IMAGE PREDICTION FUNCTION
 # =====================================================
 
 def predict_image(image):
 
     model = load_model()
 
+    # Correct image orientation
+    image = ImageOps.exif_transpose(image)
+
+    # Convert all images into RGB
     image = image.convert("RGB")
 
+    # Apply identical preprocessing
     image_tensor = image_transform(image)
 
     image_tensor = image_tensor.unsqueeze(0).to(DEVICE)
@@ -271,9 +276,11 @@ def predict_image(image):
 
     return {
         "class": CLASS_NAMES[predicted_index],
+
         "confidence": float(
             probabilities[predicted_index].item()
         ),
+
         "probabilities": probabilities.cpu().tolist()
     }
 
@@ -439,7 +446,6 @@ elif st.session_state.page == "screening":
 
     # =================================================
     # CAMERA CAPTURE
-    # BUILT-IN AND EXTERNAL WEBCAM
     # =================================================
 
     with camera_tab:
@@ -465,9 +471,7 @@ elif st.session_state.page == "screening":
 
             try:
 
-                captured_image = Image.open(
-                    camera_image
-                ).convert("RGB")
+                captured_image = Image.open(camera_image)
 
                 st.image(
                     captured_image,
@@ -484,7 +488,9 @@ elif st.session_state.page == "screening":
 
                     try:
 
-                        with st.spinner("Analyzing captured image..."):
+                        with st.spinner(
+                            "Analyzing captured image..."
+                        ):
 
                             result = predict_image(captured_image)
 
@@ -521,9 +527,7 @@ elif st.session_state.page == "screening":
 
             try:
 
-                uploaded_image = Image.open(
-                    uploaded_file
-                ).convert("RGB")
+                uploaded_image = Image.open(uploaded_file)
 
                 st.image(
                     uploaded_image,
