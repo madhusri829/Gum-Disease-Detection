@@ -7,6 +7,7 @@ from torchvision import transforms
 from PIL import Image, ImageOps
 from pathlib import Path
 import json
+import hashlib
 
 # =====================================================
 # PAGE CONFIGURATION
@@ -142,7 +143,9 @@ with st.container(border=True):
 def get_class_names():
 
     if not CLASS_PATH.exists():
-        return DEFAULT_CLASSES
+        raise FileNotFoundError(
+            "class_names.json is missing."
+        )
 
     with open(CLASS_PATH, "r") as file:
         data = json.load(file)
@@ -151,21 +154,22 @@ def get_class_names():
         return data
 
     if isinstance(data, dict):
-        try:
-            return [
-                name for name, index in
-                sorted(
-                    data.items(),
-                    key=lambda item: int(item[1])
-                )
-            ]
-        except (ValueError, TypeError):
-            return list(data.keys())
+        return [
+            name for name, index in
+            sorted(
+                data.items(),
+                key=lambda item: int(item[1])
+            )
+        ]
 
-    return DEFAULT_CLASSES
+    raise ValueError("Invalid class_names.json format.")
 
 
 CLASS_NAMES = get_class_names()
+
+if len(CLASS_NAMES) != 6:
+    st.error("Expected exactly six disease classes.")
+    st.stop()
 
 # =====================================================
 # LOAD RESNET50 MODEL
@@ -176,7 +180,7 @@ def load_model():
 
     if not MODEL_PATH.exists():
         raise FileNotFoundError(
-            f"Model file not found: {MODEL_PATH.name}"
+            f"Model file not found: {MODEL_PATH}"
         )
 
     model = models.resnet50(weights=None)
@@ -230,9 +234,13 @@ def load_model():
 
     return model
 
+
 # =====================================================
 # IMAGE PREPROCESSING
 # =====================================================
+
+# Keep this normalization only if it matches
+# the preprocessing used during model training.
 
 image_transform = transforms.Compose([
 
@@ -248,29 +256,44 @@ image_transform = transforms.Compose([
 ])
 
 # =====================================================
-# COMMON IMAGE PREDICTION FUNCTION
+# COMMON PREDICTION FUNCTION
 # =====================================================
 
 def predict_image(image):
 
     model = load_model()
 
-    # Correct image orientation
+    # Correct EXIF orientation
     image = ImageOps.exif_transpose(image)
 
-    # Convert all images into RGB
+    # Standard RGB conversion
     image = image.convert("RGB")
 
-    # Apply identical preprocessing
+    # Image fingerprint
+    image_hash = hashlib.sha256(
+        image.tobytes()
+    ).hexdigest()
+
+    image_size = image.size
+
+    # Same transformation for both inputs
     image_tensor = image_transform(image)
+
+    # Tensor fingerprint before device transfer
+    tensor_hash = hashlib.sha256(
+        image_tensor.contiguous().numpy().tobytes()
+    ).hexdigest()
 
     image_tensor = image_tensor.unsqueeze(0).to(DEVICE)
 
+    # Model prediction
     with torch.inference_mode():
 
         output = model(image_tensor)
 
-        probabilities = torch.softmax(output, dim=1)[0]
+        probabilities = torch.softmax(
+            output, dim=1
+        )[0]
 
     predicted_index = probabilities.argmax().item()
 
@@ -281,8 +304,15 @@ def predict_image(image):
             probabilities[predicted_index].item()
         ),
 
-        "probabilities": probabilities.cpu().tolist()
+        "probabilities": probabilities.cpu().tolist(),
+
+        "image_hash": image_hash,
+
+        "tensor_hash": tensor_hash,
+
+        "image_size": image_size
     }
+
 
 # =====================================================
 # RESULT DISPLAY
@@ -324,6 +354,26 @@ def display_result(result):
 
         st.progress(float(probability))
 
+    # =================================================
+    # IMAGE VERIFICATION
+    # =================================================
+
+    with st.expander("Image Verification Details"):
+
+        st.write(
+            "Image dimensions:",
+            result["image_size"]
+        )
+
+        st.write("Image fingerprint:")
+
+        st.code(result["image_hash"])
+
+        st.write("Model input fingerprint:")
+
+        st.code(result["tensor_hash"])
+
+
 # =====================================================
 # HOME PAGE
 # =====================================================
@@ -353,8 +403,6 @@ if st.session_state.page == "home":
                 "oral images and supporting early awareness of "
                 "oral health conditions."
             )
-
-            st.write("")
 
             if st.button(
                 "Start Screening",
@@ -390,34 +438,26 @@ if st.session_state.page == "home":
     col1, col2, col3 = st.columns(3)
 
     with col1:
-
         with st.container(border=True):
-
             st.markdown("### 01. Capture")
-
             st.write(
                 "Capture an oral image using your camera."
             )
 
     with col2:
-
         with st.container(border=True):
-
             st.markdown("### 02. Upload")
-
             st.write(
                 "Select an existing image from your device."
             )
 
     with col3:
-
         with st.container(border=True):
-
             st.markdown("### 03. Review")
-
             st.write(
                 "View the predicted condition and probabilities."
             )
+
 
 # =====================================================
 # SCREENING PAGE
@@ -453,13 +493,8 @@ elif st.session_state.page == "screening":
         st.subheader("Camera Capture")
 
         st.write(
-            "Connect your built-in camera or external USB webcam. "
-            "Allow camera permission in your browser."
-        )
-
-        st.info(
-            "If multiple cameras are connected, choose your "
-            "preferred camera through your browser's camera settings."
+            "Allow camera permission in your browser "
+            "to capture an oral image."
         )
 
         camera_image = st.camera_input(
@@ -471,7 +506,9 @@ elif st.session_state.page == "screening":
 
             try:
 
-                captured_image = Image.open(camera_image)
+                captured_image = Image.open(
+                    camera_image
+                )
 
                 st.image(
                     captured_image,
@@ -492,7 +529,9 @@ elif st.session_state.page == "screening":
                             "Analyzing captured image..."
                         ):
 
-                            result = predict_image(captured_image)
+                            result = predict_image(
+                                captured_image
+                            )
 
                             st.session_state.result = result
                             st.session_state.result_source = "camera"
@@ -527,7 +566,9 @@ elif st.session_state.page == "screening":
 
             try:
 
-                uploaded_image = Image.open(uploaded_file)
+                uploaded_image = Image.open(
+                    uploaded_file
+                )
 
                 st.image(
                     uploaded_image,
@@ -535,29 +576,34 @@ elif st.session_state.page == "screening":
                     use_container_width=True
                 )
 
-            except Exception:
+                if st.button(
+                    "Predict Uploaded Image",
+                    type="primary",
+                    use_container_width=True,
+                    key="upload_predict"
+                ):
 
-                st.error("Unable to read the selected image.")
+                    try:
 
-        if st.button(
-            "Predict Uploaded Image",
-            type="primary",
-            use_container_width=True,
-            disabled=uploaded_image is None
-        ):
+                        with st.spinner(
+                            "Analyzing uploaded image..."
+                        ):
 
-            try:
+                            result = predict_image(
+                                uploaded_image
+                            )
 
-                with st.spinner("Analyzing uploaded image..."):
+                            st.session_state.result = result
+                            st.session_state.result_source = "upload"
 
-                    result = predict_image(uploaded_image)
+                    except Exception as error:
 
-                    st.session_state.result = result
-                    st.session_state.result_source = "upload"
+                        st.error("Prediction failed.")
+                        st.exception(error)
 
             except Exception as error:
 
-                st.error("Prediction failed.")
+                st.error("Unable to read the selected image.")
                 st.exception(error)
 
     # =================================================
@@ -589,6 +635,7 @@ elif st.session_state.page == "screening":
         "and is not a medical diagnosis. Consult a qualified "
         "dental professional for clinical evaluation."
     )
+
 
 # =====================================================
 # FOOTER
